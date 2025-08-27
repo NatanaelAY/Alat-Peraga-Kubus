@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ilustrasi Volume Balok dengan Kubus Satuan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 400px; /* Tinggi canvas */
+            cursor: grab;
+            background-color: #f1f5f9; /* Warna sama dengan scene background */
+            border-radius: 0.75rem; /* rounded-xl */
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-8">
+        <header class="text-center mb-6">
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-900">Ilustrasi Volume Balok</h1>
+            <p class="text-slate-600 mt-2">Visualisasikan volume balok dengan mengisinya menggunakan kubus satuan.</p>
+        </header>
+
+        <div class="grid md:grid-cols-2 gap-8 items-center">
+            <!-- Panel Kontrol -->
+            <div class="bg-slate-100 p-6 rounded-xl">
+                <h2 class="text-lg font-semibold mb-4 text-slate-700">Atur Ukuran Balok</h2>
+                <div class="space-y-5">
+                    <!-- Slider Panjang -->
+                    <div>
+                        <label for="length" class="flex justify-between items-center text-sm font-medium text-slate-600">
+                            <span>Panjang (p)</span>
+                            <span id="length-value" class="font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded-md">3</span>
+                        </label>
+                        <input id="length" type="range" min="1" max="6" value="3" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+                    <!-- Slider Lebar -->
+                    <div>
+                        <label for="width" class="flex justify-between items-center text-sm font-medium text-slate-600">
+                            <span>Lebar (l)</span>
+                            <span id="width-value" class="font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded-md">3</span>
+                        </label>
+                        <input id="width" type="range" min="1" max="6" value="3" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+                    <!-- Slider Tinggi -->
+                    <div>
+                        <label for="height" class="flex justify-between items-center text-sm font-medium text-slate-600">
+                            <span>Tinggi (t)</span>
+                            <span id="height-value" class="font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded-md">3</span>
+                        </label>
+                        <input id="height" type="range" min="1" max="6" value="3" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+                </div>
+
+                <!-- Informasi Volume -->
+                <div class="mt-6 pt-6 border-t border-slate-200 text-center">
+                     <h3 class="text-lg font-semibold text-slate-700">Volume Balok</h3>
+                     <p class="text-sm text-slate-500">Volume = (p × l) × t</p>
+                     <p id="volume-display" class="text-3xl font-bold text-blue-600 mt-2">3 × 3 × 3 = 27</p>
+                     <p class="text-slate-500">kubus satuan</p>
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="flex gap-4 mt-6">
+                    <button id="fill-btn" class="w-full bg-blue-600 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-blue-700 transition-colors duration-300 shadow-sm">
+                        Isi per Lapis
+                    </button>
+                    <button id="reset-btn" class="w-full bg-slate-200 text-slate-700 font-semibold py-2.5 px-4 rounded-lg hover:bg-slate-300 transition-colors duration-300">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Visualisasi 3D dengan Three.js -->
+            <div class="flex flex-col items-center justify-center h-full min-h-[400px]">
+                <div id="canvas-container"></div>
+                <p class="text-xs text-slate-500 mt-2 text-center">Drag untuk memutar. Scroll untuk zoom.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Three.js dan OrbitControls -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- Inisialisasi Elemen DOM ---
+        const lengthSlider = document.getElementById('length');
+        const widthSlider = document.getElementById('width');
+        const heightSlider = document.getElementById('height');
+        const lengthValue = document.getElementById('length-value');
+        const widthValue = document.getElementById('width-value');
+        const heightValue = document.getElementById('height-value');
+        const volumeDisplay = document.getElementById('volume-display');
+        const fillBtn = document.getElementById('fill-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const container = document.getElementById('canvas-container');
+
+        const CUBE_UNIT_SIZE = 1; // Ukuran sisi kubus satuan dalam scene 3D
+        let scene, camera, renderer, controls, prism, cubesGroup;
+        let animationTimeouts = [];
+
+        // --- Inisialisasi Scene 3D ---
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf1f5f9); // Warna latar belakang abu-abu muda
+
+            // Kamera
+            camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(10, 8, 10);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            // Pencahayaan
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 15, 5);
+            scene.add(directionalLight);
+
+            // Kontrol Kamera
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.1;
+
+            // Grup untuk kubus-kubus satuan
+            cubesGroup = new THREE.Group();
+            scene.add(cubesGroup);
+
+            // Loop Animasi
+            animate();
+            
+            // Event listener untuk resize
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        // --- Fungsi untuk Menggambar Balok Transparan ---
+        function drawPrism() {
+            if (prism) scene.remove(prism); // Hapus balok lama
+
+            const p = parseInt(lengthSlider.value);
+            const l = parseInt(widthSlider.value);
+            const t = parseInt(heightSlider.value);
+
+            const geometry = new THREE.BoxGeometry(p, t, l);
+            const edges = new THREE.EdgesGeometry(geometry);
+            prism = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x2563eb, linewidth: 2 }));
+            
+            // Posisikan balok agar alasnya berada di y=0
+            prism.position.set(0, t / 2, 0);
+            scene.add(prism);
+        }
+
+        // --- Fungsi untuk Mengisi Balok dengan Kubus ---
+        function fillWithCubes() {
+            resetVisualization();
+            
+            const p = parseInt(lengthSlider.value);
+            const l = parseInt(widthSlider.value);
+            const t = parseInt(heightSlider.value);
+            
+            const cubeGeometry = new THREE.BoxGeometry(CUBE_UNIT_SIZE, CUBE_UNIT_SIZE, CUBE_UNIT_SIZE);
+            const cubeMaterial = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+
+            let cubeCount = 0;
+            const totalCubes = p * l * t;
+            const animationDelay = Math.max(10, 1500 / totalCubes);
+
+            for (let i = 0; i < t; i++) { // Tinggi (y)
+                for (let j = 0; j < l; j++) { // Lebar (z)
+                    for (let k = 0; k < p; k++) { // Panjang (x)
+                        const timeout = setTimeout(() => {
+                            const cube = new THREE.Mesh(cubeGeometry, cubeMaterial);
+                            
+                            // Hitung posisi agar berpusat di (0,0,0)
+                            const x = k - (p / 2) + 0.5;
+                            const y = i + 0.5; // Alas di y=0
+                            const z = j - (l / 2) + 0.5;
+                            
+                            cube.position.set(x, y, z);
+                            cubesGroup.add(cube);
+                        }, cubeCount * animationDelay);
+                        animationTimeouts.push(timeout);
+                        cubeCount++;
+                    }
+                }
+            }
+        }
+
+        // --- Fungsi untuk Mereset Visualisasi ---
+        function resetVisualization() {
+            animationTimeouts.forEach(clearTimeout);
+            animationTimeouts = [];
+            while(cubesGroup.children.length > 0){ 
+                cubesGroup.remove(cubesGroup.children[0]); 
+            }
+        }
+
+        // --- Fungsi untuk Memperbarui Tampilan UI ---
+        function updateUI() {
+            const p = lengthSlider.value;
+            const l = widthSlider.value;
+            const t = heightSlider.value;
+            
+            lengthValue.textContent = p;
+            widthValue.textContent = l;
+            heightValue.textContent = t;
+
+            const volume = p * l * t;
+            volumeDisplay.innerHTML = `(${p} &times; ${l}) &times; ${t} = ${volume}`;
+            
+            drawPrism();
+            resetVisualization();
+        }
+
+        // --- Event Listeners ---
+        lengthSlider.addEventListener('input', updateUI);
+        widthSlider.addEventListener('input', updateUI);
+        heightSlider.addEventListener('input', updateUI);
+        fillBtn.addEventListener('click', fillWithCubes);
+        resetBtn.addEventListener('click', resetVisualization);
+
+        // --- Inisialisasi Awal ---
+        init();
+        updateUI();
+    </script>
+</body>
+</html>
